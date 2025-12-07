@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Schedule - Lumière</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* CSS to accommodate the fixed sidebar */
+        .main-content {
+            padding: 2rem 0; /* General padding */
+            margin-left: 200px; /* Space for the default-width sidebar */
+            transition: margin-left 0.3s;
+        }
+
+        /* Fix the header alignment when sidebar is present */
+        .header {
+            margin-left: 200px; /* Match the main content margin */
+            width: calc(100% - 200px);
+            transition: margin-left 0.3s, width 0.3s;
+        }
+
+        :root {
+            --staff-color: #968073;
+            --success-color: #5cb85c;
+            --error-color: #d9534f;
+            --text-color: #5c4e4b;
+            --text-light: #8a8a95;
+            --border-color: #e6d9d2;
+            --bg-gradient: linear-gradient(180deg, #f5e9e4, #faf5f2, #ffffff);
+            --shadow-soft: 0 4px 20px rgba(150, 128, 115, 0.1);
+            --radius-soft: 12px;
+            --status-green: #5cb85c;
+            --status-blue: #0275d8;
+            --status-red: #d9534f;
+            --status-grey: #6c757d;
+        }
+        /* card border colours */
+        .appointment-card.green{border-left-color:var(--status-green);}
+        .appointment-card.blue{border-left-color:var(--status-blue);}
+        .appointment-card.red{border-left-color:var(--status-red);}
+        .appointment-card.grey{border-left-color:var(--status-grey);}
+        
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;background:var(--bg-gradient);color:var(--text-color);min-height:100vh;}
+        .container{max-width:1200px;margin:0 auto;padding:0 20px;}
+        /* ---------- SIDEBAR ---------- */
+        #nav-toggle{display:none;}
+        .sidebar{position:fixed;left:0;top:0;height:100%;width:200px;background:#fff;border-right:1px solid var(--border-color);padding-top:60px;transition:.3s;z-index:150;}
+        .sidebar ul{list-style:none;padding:0;margin:0;}
+        .sidebar li a{display:flex;align-items:center;gap:.75rem;padding:1rem 1.5rem;color:var(--text-color);text-decoration:none;}
+        .sidebar li.active a,.sidebar li a:hover{background:#faf8f6;color:var(--staff-color);}
+        
+        .toggle-btn{
+            position:absolute;
+            right:-40px;
+            top:15px;
+            background:var(--staff-color);
+            color:#fff;
+            width:32px;
+            height:32px;
+            border-radius:4px;
+            display:none;
+            place-items:center;
+            cursor:pointer;
+        }
+        
+        /* ---------- HEADER ---------- */
+        .header{background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--border-color);padding:1rem 0;position:sticky;top:0;z-index:100;}
+        .header-content{display:flex;justify-content:space-between;align-items:center;}
+        .logo{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;color:var(--staff-color);cursor:pointer;}
+        .profile-section{position:relative;}
+        .profile-icon{width:45px;height:45px;border-radius:50%;background:var(--staff-color);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.2rem;cursor:pointer;transition:all .3s ease;}
+        .profile-icon:hover{transform:scale(1.05);box-shadow:var(--shadow-soft);}
+        .profile-dropdown{position:absolute;top:55px;right:0;background:#fff;border-radius:var(--radius-soft);box-shadow:var(--shadow-soft);padding:1rem;min-width:200px;display:none;z-index:1000;}
+        .profile-dropdown.active{display:block;}
+        .dropdown-item{padding:.75rem 1rem;border-radius:8px;cursor:pointer;transition:all .3s ease;display:flex;align-items:center;gap:.75rem;}
+        .dropdown-item:hover{background:#f8f9fa;color:var(--staff-color);}
+        
+        /* --- Schedule Container Style (Matches index.html .stats-section) --- */
+        .schedule-container {
+            background: white;
+            border-radius: var(--radius-soft);
+            padding: 2rem;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid var(--border-color);
+        }
+        
+        /* ----- Spacing Adjustments ----- */
+        .page-header{margin-bottom:1.5rem;}
+        .date-picker-section{margin-bottom:1.5rem;}
+        
+        /* ----- legend ----- */
+        .legend{display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:.5rem; margin-bottom: 0.5rem;} /* Added spacing below legend */
+        .legend-item{display:flex;align-items:center;gap:.5rem;font-size:.9rem;}
+        .legend-color{width:16px;height:16px;border-radius:50%;}
+        .legend-color.green{background:var(--status-green);}
+        .legend-color.blue{background:var(--status-blue);}
+        .legend-color.red{background:var(--status-red);}
+        .legend-color.grey{background:var(--status-grey);}
+        
+        /* ---------- APPOINTMENT CONTENT (Removed outer card style from inner section) ---------- */
+        .appointments-section{
+            padding: 0; /* Removed padding */
+            box-shadow: none; /* Removed shadow */
+            border: none; /* Removed border */
+            background: none; /* Removed background */
+            border-radius: 0;
+        }
+        .appointments-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;}
+        .appointments-title{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--staff-color);}
+        .date-picker-container{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
+        .date-input{padding:.75rem 1rem;border:2px solid var(--border-color);border-radius:8px;font-size:1rem;transition:all .3s ease;background:#fff;}
+        .date-input:focus{outline:none;border-color:var(--staff-color);box-shadow:0 0 0 3px rgba(150,128,115,.1);}
+        .btn-primary{background:var(--staff-color);color:#fff;border:none;padding:.75rem 1.5rem;border-radius:8px;cursor:pointer;font-weight:500;transition:all .3s ease;}
+        .btn-primary:hover{background:#7a6a5f;transform:translateY(-2px);}
+        .appointments-grid{display:grid;gap:1rem;}
+        .appointment-card{background:#faf8f6;border-radius:var(--radius-soft);padding:1.5rem;border-left:4px solid;transition:all .3s ease;cursor:pointer;}
+        .appointment-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-soft);}
+        .appointment-card.green{border-left-color:var(--status-green);}
+        .appointment-card.blue{border-left-color:var(--status-blue);}
+        .appointment-card.red{border-left-color:var(--status-red);}
+        .appointment-card.grey{border-left-color:var(--status-grey);}
+        .appointment-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem;}
+        .appointment-time{font-weight:600;color:var(--staff-color);font-size:1.1rem;}
+        .appointment-status{padding:.25rem .75rem;border-radius:20px;font-size:.8rem;font-weight:500;text-transform:uppercase;letter-spacing:.5px;}
+        .status-confirmed{background:rgba(92,184,92,.1);color:var(--status-green);}
+        .status-completed{background:rgba(2,117,216,.1);color:var(--status-blue);}
+        .status-cancelled{background:rgba(217,83,79,.1);color:var(--status-red);}
+        .status-available{background:rgba(108,117,125,.1);color:var(--status-grey);}
+        .appointment-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;}
+        .detail-item{display:flex;flex-direction:column;gap:.25rem;}
+        .detail-label{font-size:.9rem;color:var(--text-light);font-weight:500;}
+        .detail-value{font-weight:500;color:var(--text-color);}
+        .appointment-actions{display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap;}
+        .action-btn{padding:.5rem 1rem;border:none;border-radius:6px;cursor:pointer;font-size:.8rem;font-weight:500;transition:all .3s ease;}
+        .btn-complete{background:var(--status-blue);color:#fff;}
+        .btn-complete:hover{background:#025aa5;}
+        .btn-noshow{background:var(--status-red);color:#fff;}
+        .btn-noshow:hover{background:#c9302c;}
+        .btn-cancel{background:#6c757d;color:#fff;}
+        .btn-cancel:hover{background:#5a6268;}
+        .empty-state{text-align:center;padding:3rem;color:var(--text-light);}
+        .empty-state i{font-size:3rem;margin-bottom:1rem;opacity:.5;}
+        
+        @media(max-width:768px){
+            .date-picker-container{flex-direction:column;align-items:stretch;}
+            .appointment-header{flex-direction:column;align-items:flex-start;gap:.5rem;}
+            
+            /* Responsive: Hide sidebar and adjust main content/header */
+            .sidebar {
+                left: -200px;
+            }
+            .main-content, .header {
+                margin-left: 0;
+                width: 100%;
+            }
+            
+            /* Show toggle button on mobile */
+            .toggle-btn {
+                display: grid;
+                position: fixed;
+                left: 10px;
+                top: 15px;
+            }
+            
+            /* On mobile, open sidebar when checkbox is checked */
+            #nav-toggle:checked ~ .sidebar {
+                left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <input type="checkbox" id="nav-toggle" hidden>
+
+    <aside class="sidebar">
+      <label for="nav-toggle" class="toggle-btn"><i class="fas fa-bars"></i></label>
+      <ul>
+        <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
+        <li class="active"><a href="schedule.html"><i class="fas fa-calendar-alt"></i> Schedule</a></li>
+        <li><a href="performance.html"><i class="fas fa-chart-line"></i> Performance</a></li>
+      </ul>
+    </aside>
+
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo" onclick="window.location.href='index.html'">Lumière</div>
+                <div class="profile-section">
+                    <div class="profile-icon" onclick="toggleProfileDropdown()">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="profile-dropdown" id="profileDropdown">
+                        <div class="dropdown-item" onclick="window.location.href='profile.html'">
+                            <i class="fas fa-cog"></i> Profile Settings
+                        </div>
+                        <div class="dropdown-item" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+<main class="main-content">
+  <div class="container">
+    
+    <div class="schedule-container">
+        
+        <div class="page-header"><h1 class="page-title">Daily Schedule</h1></div>
+
+        <section class="date-picker-section">
+          <div class="date-picker-container">
+            <label for="datePicker">Select Date:</label>
+            <input type="date" id="datePicker" class="date-input" value="2025-12-05">
+            <button class="btn-primary" onclick="loadAppointments()">Load Schedule</button>
+          </div>
+        </section>
+
+        <section class="appointments-section">
+          <div class="appointments-header">
+            <h2 class="appointments-title">Appointments for December 5, 2025</h2>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-color green"></div><span>Booked & Confirmed</span></div>
+              <div class="legend-item"><div class="legend-color blue"></div><span>Completed</span></div>
+              <div class="legend-item"><div class="legend-color red"></div><span>Cancelled/No-show</span></div>
+              <div class="legend-item"><div class="legend-color grey"></div><span>Available</span></div>
+            </div>
+          </div>
+          <div class="appointments-grid" id="appointmentsGrid"></div>
+        </section>
+        
+    </div>
+    </div>
+</main>
+
+<script>
+function toggleProfileDropdown(){
+  document.getElementById('profileDropdown').classList.toggle('active');
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.profile-section')) document.getElementById('profileDropdown').classList.remove('active');
+});
+function logout(){ alert('Logout functionality would be implemented here'); }
+/* ---------- original appointment JS untouched ---------- */
+const sampleAppointments=[{id:1,time:'09:00 AM',customerName:'Emma Johnson',service:'Haircut & Styling',duration:'60 min',status:'completed',price:'$85'},{id:2,time:'10:30 AM',customerName:'Sophia Chen',service:'Hair Color Treatment',duration:'90 min',status:'confirmed',price:'$120'},{id:3,time:'12:30 PM',customerName:'Available Slot',service:'-',duration:'-',status:'available',price:'-'},{id:4,time:'02:00 PM',customerName:'Isabella Rodriguez',service:'Balayage Highlights',duration:'120 min',status:'confirmed',price:'$180'},{id:5,time:'04:30 PM',customerName:'No Show',service:'Haircut',duration:'45 min',status:'cancelled',price:'$65'}];
+function loadAppointments(){
+  const grid=document.getElementById('appointmentsGrid');
+  grid.innerHTML='';
+  if(sampleAppointments.length===0){
+    grid.innerHTML='<div class="empty-state"><i class="fas fa-calendar-times"></i><h3>No appointments scheduled</h3><p>There are no appointments for this date.</p></div>';
+    return;
+  }
+  sampleAppointments.forEach(ap=>{
+    const card=document.createElement('div');
+    card.classList.add('appointment-card', ap.status);
+    const statusClass=`status-${ap.status}`;
+    const statusText=ap.status.charAt(0).toUpperCase()+ap.status.slice(1);
+    card.innerHTML=`
+      <div class="appointment-header">
+        <div class="appointment-time">${ap.time}</div>
+        <div class="appointment-status ${statusClass}">${statusText}</div>
+      </div>
+      <div class="appointment-details">
+        <div class="detail-item"><div class="detail-label">Customer</div><div class="detail-value">${ap.customerName}</div></div>
+        <div class="detail-item"><div class="detail-label">Service</div><div class="detail-value">${ap.service}</div></div>
+        <div class="detail-item"><div class="detail-label">Duration</div><div class="detail-value">${ap.duration}</div></div>
+        <div class="detail-item"><div class="detail-label">Price</div><div class="detail-value">${ap.price}</div></div>
+      </div>
+      ${ap.status==='confirmed'?`
+      <div class="appointment-actions">
+        <button class="action-btn btn-complete" onclick="updateStatus(${ap.id},'completed')">Mark Complete</button>
+        <button class="action-btn btn-noshow" onclick="updateStatus(${ap.id},'cancelled')">Mark No-Show</button>
+        <button class="action-btn btn-cancel" onclick="updateStatus(${ap.id},'cancelled')">Cancel</button>
+      </div>`:''}`;
+    grid.appendChild(card);
+  });
+}
+function updateStatus(id,st){
+  const ap=sampleAppointments.find(x=>x.id===id);
+  if(ap){ ap.status=st; loadAppointments(); alert(`Appointment status updated to: ${st}`); }
+}
+document.addEventListener('DOMContentLoaded',loadAppointments);
+</script>
+</body>
+</html>
